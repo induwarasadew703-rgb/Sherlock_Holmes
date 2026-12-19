@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>221B බේකර් වීදිය - රහස් පරීක්ෂක පුවරු ක්‍රීඩාව</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Abhaya+Libre:wght@500;700;800&family=Noto+Sans+Sinhala:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-dark: #120e0b;
+    --panel-bg: #1e1712;
+    --parchment: #f0e2c6;
+    --parchment-dark: #d9c39c;
+    --gold: #c89b3c;
+    --gold-bright: #f2cf66;
+    --crimson: #8a2323;
+    --border-sepia: #5c4328;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-dark);
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(200, 155, 60, 0.08), transparent 40%),
+      radial-gradient(circle at 80% 80%, rgba(138, 35, 35, 0.08), transparent 40%),
+      repeating-linear-gradient(45deg, rgba(255,255,255,0.01) 0px, rgba(255,255,255,0.01) 2px, transparent 2px, transparent 8px);
+    color: #efe4d0;
+    font-family: 'Noto Sans Sinhala', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .font-serif-si {
+    font-family: 'Abhaya Libre', serif;
+  }
+
+  .gold-border {
+    border: 1px solid rgba(200, 155, 60, 0.45);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(242, 207, 102, 0.15);
+  }
+
+  .parchment-card {
+    background: linear-gradient(160deg, #f3e6cb 0%, #e4d1ad 100%);
+    color: #2c1e12;
+    border: 2px solid #8a6534;
+    box-shadow: inset 0 0 24px rgba(138, 101, 52, 0.28), 0 8px 20px rgba(0,0,0,0.45);
+  }
+
+  .board-wrapper {
+    background: radial-gradient(circle at center, #2d2219 0%, #17110c 100%);
+    border: 3px solid var(--gold);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75), inset 0 0 40px rgba(0, 0, 0, 0.85);
+    position: relative;
+  }
+
+  .board-grid {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    grid-template-rows: repeat(9, minmax(0, 1fr));
+    gap: 3px;
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  .grid-cell {
+    position: relative;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    transition: all 0.18s ease;
+    user-select: none;
+    padding: 2px;
+    overflow: hidden;
+  }
+
+  .cell-street {
+    background: rgba(58, 44, 32, 0.55);
+    border: 1px solid rgba(200, 155, 60, 0.18);
+  }
+
+  .cell-empty {
+    background: rgba(15, 11, 8, 0.45);
+    border: 1px dashed rgba(92, 67, 40, 0.22);
+  }
+
+  .cell-location {
+    background: linear-gradient(145deg, #4b3826, #2c1f14);
+    border: 2px solid var(--gold);
+    box-shadow: inset 0 0 10px rgba(242, 207, 102, 0.15);
+    cursor: pointer;
+  }
+
+  .cell-location.home-221b {
+    background: linear-gradient(145deg, #5e2424, #2f1212);
+    border: 2px solid var(--gold-bright);
+    box-shadow: 0 0 14px rgba(242, 207, 102, 0.35), inset 0 0 10px rgba(242, 207, 102, 0.2);
+  }
+
+  .cell-location.visited {
+    border-color: #6bc482;
+    box-shadow: inset 0 0 12px rgba(107, 196, 130, 0.25);
+  }
+
+  .cell-location.locked {
+    border-color: #e05252;
+    background: linear-gradient(145deg, #3c1e1e, #241111);
+  }
+
+  .cell-reachable {
+    cursor: pointer !important;
+    background: rgba(200, 155, 60, 0.32) !important;
+    border: 2px solid var(--gold-bright) !important;
+    box-shadow: 0 0 12px rgba(242, 207, 102, 0.55) !important;
+    animation: pulseCell 1.25s infinite ease-in-out;
+  }
+
+  .cell-reachable:hover {
+    transform: scale(1.06);
+    background: rgba(242, 207, 102, 0.45) !important;
+    z-index: 10;
+  }
+
+  @keyframes pulseCell {
+    0%, 100% { box-shadow: 0 0 6px rgba(242, 207, 102, 0.45); }
+    50% { box-shadow: 0 0 16px rgba(242, 207, 102, 0.9); }
+  }
+
+  .loc-label {
+    font-size: 9px;
+    line-height: 1.05;
+    font-weight: 700;
+    color: #f6e7c6;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.95);
+    pointer-events: none;
+  }
+
+  @media (min-width: 640px) {
+    .loc-label {
+      font-size: 10.5px;
+    }
+  }
+
+  .loc-icon {
+    font-size: 15px;
+    line-height: 1;
+    margin-bottom: 1px;
+    pointer-events: none;
+  }
+
+  @media (min-width: 640px) {
+    .loc-icon {
+      font-size: 20px;
+      margin-bottom: 2px;
+    }
+  }
+
+  .sherlock-token {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    pointer-events: none;
+    animation: tokenBounce 2s infinite ease-in-out;
+  }
+
+  .sherlock-token-inner {
+    width: 72%;
+    height: 72%;
+    max-width: 40px;
+    max-height: 40px;
+    border-radius: 9999px;
+    background: radial-gradient(circle at 30% 30%, #f7dc81, #b88424);
+    border: 2px solid #1e1309;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.85), 0 0 14px rgba(242, 207, 102, 0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  @media (min-width: 640px) {
+    .sherlock-token-inner {
+      font-size: 20px;
+    }
+  }
+
+  @keyframes tokenBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+
+  .dice-box {
+    width: 66px;
+    height: 66px;
+    border-radius: 14px;
+    background: linear-gradient(145deg, #f5e9d0, #d4bc91);
+    border: 3px solid #6b4c24;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.6), inset 0 2px 4px rgba(255,255,255,0.7);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    padding: 8px;
+    gap: 2px;
+    align-items: center;
+    justify-items: center;
+  }
+
+  .dice-pip {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #2b1a0e;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.7);
+  }
+
+  .dice-rolling {
+    animation: diceShake 0.48s ease-in-out;
+  }
+
+  @keyframes diceShake {
+    0% { transform: rotate(0deg) scale(1); }
+    20% { transform: rotate(-18deg) scale(1.08); }
+    40% { transform: rotate(18deg) scale(0.96); }
+    60% { transform: rotate(-14deg) scale(1.06); }
+    80% { transform: rotate(10deg) scale(1); }
+    100% { transform: rotate(0deg) scale(1); }
+  }
+
+  .btn-victorian {
+    background: linear-gradient(180deg, #b88835 0%, #875c1a 100%);
+    border: 1px solid #f2cf66;
+    color: #fff8e7;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.3);
+    transition: all 0.16s ease;
+  }
+
+  .btn-victorian:hover:not(:disabled) {
+    background: linear-gradient(180deg, #cfa049 0%, #9c6b20 100%);
+    transform: translateY(-1px);
+  }
+
+  .btn-victorian:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-crimson {
+    background: linear-gradient(180deg, #9e2b2b 0%, #6d1818 100%);
+    border: 1px solid #e08282;
+    color: #fff5f5;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    transition: all 0.16s ease;
+  }
+
+  .btn-crimson:hover:not(:disabled) {
+    background: linear-gradient(180deg, #b83737 0%, #821d1d 100%);
+    transform: translateY(-1px);
+  }
+
+  .custom-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+  .custom-scroll::-webkit-scrollbar-track {
+    background: #17110d;
+  }
+  .custom-scroll::-webkit-scrollbar-thumb {
+    background: #7a592d;
+    border-radius: 999px;
+  }
+  .lock-badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    font-size: 10px;
+    background: rgba(138, 35, 35, 0.92);
+    border: 1px solid #f2cf66;
+    border-radius: 999px;
+    padding: 0 3px;
+    line-height: 1.2;
+  }
+  .visit-check {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    font-size: 9px;
+    background: rgba(29, 97, 52, 0.92);
+    color: #d8ffdf;
+    border-radius: 999px;
+    padding: 0 3px;
+    line-height: 1.2;
+  }
+</style>
+</head>
+<body class="pb-10">
+
+<header class="sticky top-0 z-40 bg-[#120d09]/95 backdrop-blur border-b border-[#c89b3c]/40 px-4 py-3">
+  <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-full bg-gradient-to-br from-[#d9ac48] to-[#7d5518] border-2 border-[#f2cf66] flex items-center justify-center text-2xl shadow-lg">
+        🕵️
+      </div>
+      <div>
+        <h1 class="font-serif-si text-2xl sm:text-3xl font-extrabold text-[#f2cf66] leading-none tracking-wide">
+          221B බේකර් වීදිය
+        </h1>
+        <p class="text-xs text-[#cbb896] mt-0.5">ෂර්ලොක් හෝම්ස් රහස් පරීක්ෂක පුවරු ක්‍රීඩාව</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <select id="caseSelect" class="bg-[#241b14] text-[#f2e2c2] border border-[#c89b3c]/60 rounded-lg px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-[#f2cf66]">
+      </select>
+      <button id="rainToggleBtn" class="px-3 py-2 rounded-lg bg-[#241b14] border border-[#c89b3c]/50 text-[#e6d2ae] hover:bg-[#33261c] text-xs sm:text-sm flex items-center gap-1.5 transition">
+        <span id="rainIcon">🌧️</span>
+        <span>වැස්ස: <strong id="rainState">වහලා</strong></span>
+      </button>
+      <button id="soundToggleBtn" class="px-3 py-2 rounded-lg bg-[#241b14] border border-[#c89b3c]/50 text-[#e6d2ae] hover:bg-[#33261c] text-xs sm:text-sm flex items-center gap-1.5 transition">
+        <span id="soundIcon">🔊</span>
+        <span>ශබ්දය</span>
+      </button>
+      <button id="resetGameBtn" class="px-3 py-2 rounded-lg bg-[#38211b] border border-[#9e4747] text-[#f7d7d7] hover:bg-[#4d2c23] text-xs sm:text-sm transition">
+        නැවත අරඹන්න
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-3 sm:px-5 pt-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+  <section class="lg:col-span-7 flex flex-col gap-4">
+    <div class="bg-[#1e1712] gold-border rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+        <div class="bg-[#140f0b] border border-[#5c4328] rounded-xl px-3 py-2">
+          <span class="text-[#b89f76] block text-[11px]">වත්මන් ස්ථානය</span>
+          <strong id="currentLocLabel" class="text-[#f2cf66]">221B බේකර් වීදිය</strong>
+        </div>
+        <div class="bg-[#140f0b] border border-[#5c4328] rounded-xl px-3 py-2">
+          <span class="text-[#b89f76] block text-[11px]">වාර ගණන</span>
+          <strong id="turnsLabel" class="text-[#efe4d0]">0</strong>
+        </div>
+        <div class="bg-[#140f0b] border border-[#5c4328] rounded-xl px-3 py-2">
+          <span class="text-[#b89f76] block text-[11px]">සොයාගත් හෝඩුවාවන්</span>
+          <strong id="cluesCountLabel" class="text-[#7ee094]">0 / 9</strong>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div id="diceFace" class="dice-box" aria-label="දාදු කැටය"></div>
+        <div class="flex flex-col gap-1.5">
+          <button id="rollDiceBtn" class="btn-victorian px-4 py-2 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5">
+            🎲 දාදු කැටය දමන්න
+          </button>
+          <span id="moveHintLabel" class="text-[11px] text-[#cbb896] text-center">දාදු කැටය දමා ගමන් කරන්න</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="board-wrapper rounded-2xl p-2 sm:p-4">
+      <div class="flex items-center justify-between mb-2 px-1">
+        <h2 class="font-serif-si text-lg sm:text-xl font-bold text-[#f2cf66]">ලන්ඩන් නුවර සිතියම</h2>
+        <span class="text-[11px] text-[#c7b18b]">හරස් / කෙළින් කොටු මත ක්ලික් කර ගමන් කරන්න</span>
+      </div>
+      <div id="boardGrid" class="board-grid"></div>
+    </div>
+
+    <div class="bg-[#1e1712] gold-border rounded-2xl p-3 sm:p-4">
+      <h3 class="font-serif-si text-lg font-bold text-[#f2cf66] mb-2">විශේෂ කාඩ්පත්</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button id="skeletonKeyBtn" class="text-left p-3 rounded-xl bg-gradient-to-br from-[#2d2419] to-[#1a140e] border border-[#c89b3c] hover:border-[#f2cf66] transition flex items-start gap-3 disabled:opacity-45 disabled:cursor-not-allowed">
+          <div class="text-3xl">🗝️</div>
+          <div class="flex-1">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-sm text-[#f2cf66]">අගුළු ඇරීමේ යතුර (Skeleton Key)</span>
+              <span id="keyCountBadge" class="text-xs px-2 py-0.5 rounded-full bg-[#c89b3c]/25 text-[#f2cf66]">2</span>
+            </div>
+            <p class="text-[11px] text-[#cbb896] mt-1">අගුළු දමා ඇති ස්ථානයක් විවෘත කර ක්ෂණිකව ඇතුළු වී හෝඩුවාව බලන්න.</p>
+          </div>
+        </button>
+
+        <button id="scotlandYardBtn" class="text-left p-3 rounded-xl bg-gradient-to-br from-[#2c1d1d] to-[#181010] border border-[#b54848] hover:border-[#f08b8b] transition flex items-start gap-3 disabled:opacity-45 disabled:cursor-not-allowed">
+          <div class="text-3xl">🛡️</div>
+          <div class="flex-1">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-sm text-[#f2a0a0]">ස්කොට්ලන්ඩ් යාඩ් ලාංඡනය</span>
+              <span id="badgeCountBadge" class="text-xs px-2 py-0.5 rounded-full bg-[#b54848]/30 text-[#f2a0a0]">1</span>
+            </div>
+            <p class="text-[11px] text-[#d6b8b8] mt-1">ඕනෑම අගුළු දමා ඇති හෝ දුරින් ඇති ස්ථානයකට දාදු කැටය නොදමා එක්වරම යන්න.</p>
+          </div>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="lg:col-span-5 flex flex-col gap-4">
+    <div class="parchment-card rounded-2xl p-4">
+      <div class="flex items-start justify-between gap-2 border-b border-[#8a6534]/40 pb-2 mb-2">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider font-bold text-[#7a311e]">අභිරහස් ලිපිගොනුව</span>
+          <h2 id="caseTitle" class="font-serif-si text-xl sm:text-2xl font-extrabold text-[#2b1a0e] leading-tight"></h2>
+        </div>
+        <button id="openSolveBtn" class="btn-crimson px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap">
+          අභිරහස විසඳන්න
+        </button>
+      </div>
+      <p id="caseStory" class="text-xs sm:text-sm leading-relaxed text-[#382616]"></p>
+      <div class="mt-3 pt-2 border-t border-[#8a6534]/30 flex items-center justify-between text-[11px] font-semibold text-[#5c3d1e]">
+        <span>⚖️ චෝදනා කිරීමට 221B බේකර් වීදියට පැමිණෙන්න</span>
+      </div>
+    </div>
+
+    <div class="bg-[#1e1712] gold-border rounded-2xl p-4">
+      <h3 class="font-serif-si text-lg font-bold text-[#f2cf66] flex items-center gap-2 mb-2">
+        <span>🔍</span> අවසන් හෝඩුවාව
+      </h3>
+      <div id="latestClueBox" class="bg-[#140f0b] border border-[#5c4328] rounded-xl p-3 text-xs sm:text-sm text-[#f0e2c6] leading-relaxed min-h-[78px]">
+        ලන්ඩන් සිතියමේ ඇති ස්ථානවලට ගමන් කර රහස් හෝඩුවාවන් සොයාගන්න.
+      </div>
+    </div>
+
+    <div class="bg-[#1e1712] gold-border rounded-2xl p-4">
+      <div class="flex items-center justify-between gap-2 mb-3 border-b border-[#5c4328] pb-2">
+        <h3 class="font-serif-si text-lg font-bold text-[#f2cf66]">📓 රහස් පරීක්ෂක සටහන් පොත</h3>
+        <div class="flex bg-[#120d09] rounded-lg p-1 border border-[#5c4328]">
+          <button data-tab="clues" class="tab-btn px-2.5 py-1 text-xs rounded-md bg-[#c89b3c] text-[#1a120a] font-bold">හෝඩුවාවන්</button>
+          <button data-tab="checklist" class="tab-btn px-2.5 py-1 text-xs rounded-md text-[#cbb896]">සැකකරුවන්</button>
+        </div>
+      </div>
+
+      <div id="tabClues" class="max-h-72 overflow-y-auto custom-scroll space-y-2 pr-1">
+        <p class="text-xs text-[#9e8a6b] text-center py-4">තවම හෝඩුවාවන් සටහන් වී නැත.</p>
+      </div>
+
+      <div id="tabChecklist" class="hidden max-h-72 overflow-y-auto custom-scroll space-y-3 pr-1 text-xs">
+        <div>
+          <h4 class="font-bold text-[#f2cf66] mb-1.5">සැකකරුවන්</h4>
+          <div id="suspectChecklist" class="space-y-1"></div>
+        </div>
+        <div>
+          <h4 class="font-bold text-[#f2cf66] mb-1.5">ආයුධය / ක්‍රමය</h4>
+          <div id="weaponChecklist" class="space-y-1"></div>
+        </div>
+        <div>
+          <h4 class="font-bold text-[#f2cf66] mb-1.5">අපරාධයේ හේතුව</h4>
+          <div id="motiveChecklist" class="space-y-1"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toastMsg" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-[#2b1f14] border border-[#f2cf66] text-[#fff2d6] px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm text-center max-w-[90vw]"></div>
+
+<div id="clueModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="parchment-card rounded-2xl max-w-md w-full p-5 relative">
+    <div class="flex items-center justify-between border-b border-[#8a6534]/40 pb-2 mb-3">
+      <div class="flex items-center gap-2">
+        <span id="clueModalIcon" class="text-2xl">📜</span>
+        <h3 id="clueModalTitle" class="font-serif-si text-2xl font-extrabold text-[#2b1a0e]"></h3>
+      </div>
+      <span id="clueModalType" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#7a311e] text-[#fff0d9]">හෝඩුවාව</span>
+    </div>
+    <p id="clueModalText" class="text-sm leading-relaxed text-[#2c1e12] mb-3"></p>
+    <div id="clueModalRiddleBox" class="hidden bg-[#e3cfa9] border border-dashed border-[#7a5223] rounded-xl p-3 mb-3">
+      <span class="text-[11px] font-bold text-[#7a311e] block mb-1">🧩 ප්‍රහේලිකා හෝඩුවාව</span>
+      <p id="clueModalRiddle" class="text-xs italic text-[#382616]"></p>
+    </div>
+    <button id="closeClueModalBtn" class="w-full btn-victorian py-2.5 rounded-xl font-bold text-sm">
+      සටහන් පොතට ඇතුළත් කරන්න
+    </button>
+  </div>
+</div>
+
+<div id="solveModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-[#1e1712] gold-border rounded-2xl max-w-lg w-full p-5">
+    <div class="flex items-center justify-between border-b border-[#5c4328] pb-2 mb-4">
+      <h2 class="font-serif-si text-2xl font-bold text-[#f2cf66]">අවසන් නිගමනය (221B බේකර් වීදිය)</h2>
+      <button id="closeSolveModalBtn" class="text-[#cbb896] hover:text-white text-xl leading-none">&times;</button>
+    </div>
+
+    <div class="space-y-3 text-sm">
+      <div>
+        <label class="block text-xs text-[#cbb896] mb-1">1. සැකකරු තෝරන්න:</label>
+        <select id="solveSuspect" class="w-full bg-[#120d09] border border-[#8a6534] rounded-xl p-2.5 text-[#f2e2c2] focus:outline-none focus:border-[#f2cf66]"></select>
+      </div>
+      <div>
+        <label class="block text-xs text-[#cbb896] mb-1">2. ආයුධය / ක්‍රමය තෝරන්න:</label>
+        <select id="solveWeapon" class="w-full bg-[#120d09] border border-[#8a6534] rounded-xl p-2.5 text-[#f2e2c2] focus:outline-none focus:border-[#f2cf66]"></select>
+      </div>
+      <div>
+        <label class="block text-xs text-[#cbb896] mb-1">3. අපරාධයේ හේතුව තෝරන්න:</label>
+        <select id="solveMotive" class="w-full bg-[#120d09] border border-[#8a6534] rounded-xl p-2.5 text-[#f2e2c2] focus:outline-none focus:border-[#f2cf66]"></select>
+      </div>
+    </div>
+
+    <div id="solveResultBox" class="hidden mt-4 rounded-xl p-3.5 text-xs sm:text-sm leading-relaxed border"></div>
+
+    <div class="mt-5 flex gap-2">
+      <button id="submitSolveBtn" class="flex-1 btn-crimson py-2.5 rounded-xl font-bold text-sm">චෝදනාව ඉදිරිපත් කරන්න</button>
+      <button id="cancelSolveBtn" class="px-4 py-2.5 rounded-xl bg-[#2b2119] border border-[#5c4328] text-[#e6d2ae] text-sm">වසන්න</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const GRID_SIZE = 9;
+
+const LOCATIONS = [
+  { id: '221b', name: '221B බේකර් වීදිය', short: '221B', icon: '🏠', r: 4, c: 4, isHome: true },
+  { id: 'museum', name: 'කෞතුකාගාරය', short: 'කෞතුකාගාරය', icon: '🏛️', r: 0, c: 1 },
+  { id: 'bank', name: 'බැංකුව', short: 'බැංකුව', icon: '🏦', r: 0, c: 4 },
+  { id: 'yard', name: 'ස්කොට්ලන්ඩ් යාඩ්', short: 'ස්කොට්ලන්ඩ්', icon: '👮', r: 0, c: 7 },
+  { id: 'library', name: 'පැරණි පුස්තකාලය', short: 'පුස්තකාලය', icon: '📚', r: 3, c: 0 },
+  { id: 'opera', name: 'ඔපෙරා ශාලාව', short: 'ඔපෙරා ශාලාව', icon: '🎭', r: 3, c: 8 },
+  { id: 'park', name: 'හයිඩ් උද්‍යානය', short: 'හයිඩ් පාක්', icon: '🌳', r: 6, c: 0 },
+  { id: 'hospital', name: 'චෙම්බර්ස් රෝහල', short: 'රෝහල', icon: '🏥', r: 6, c: 8 },
+  { id: 'docks', name: 'තේම්ස් තොටුපළ', short: 'තොටුපළ', icon: '⚓', r: 8, c: 2 },
+  { id: 'tower', name: 'ඔරලෝසු කුළුණ', short: 'ඔරලෝසු කුළුණ', icon: '🕰️', r: 8, c: 6 }
+];
+
+const CASES = [
+  {
+    id: 0,
+    title: 'රාජකීය දියමන්තියේ අභිරහස',
+    story: 'මධ්‍යම රාත්‍රියේ කෞතුකාගාරයේ දැඩි ආරක්ෂාව මධ්‍යයේ තිබූ "නීල තාරකාව" නම් රාජකීය දියමන්තිය අතුරුදහන් වී ඇත. ආරක්ෂකයා සිහිසුන්ව වැටී සිටි අතර දොරගුළු කිසිවක් බිඳ නොතිබුණි. ලන්ඩන් නුවර ස්ථාන 9ට ගොස් හෝඩුවාවන් සොයා 221B වෙත පැමිණ අපරාධය විසඳන්න.',
+    lockedLocations: ['bank', 'tower'],
+    suspects: ['මහාචාර්ය මොරියාටි', 'සෙබස්තියන් මොරාන්', 'අයිරින් ඇඩ්ලර්', 'ලෝඩ් බ්ලැක්වුඩ්'],
+    weapons: ['ව්‍යාජ පිත්තල යතුර', 'ක්ලෝරෝෆෝම් වායුව', 'දුම් බෝම්බය', 'රහස් ස්විචය'],
+    motives: ['විශාල ණය බර', 'පැරණි පළිගැනීම', 'දේශපාලන බලය', 'රහස් සංවිධාන නියෝගය'],
+    solution: {
+      suspect: 'සෙබස්තියන් මොරාන්',
+      weapon: 'ව්‍යාජ පිත්තල යතුර',
+      motive: 'විශාල ණය බර',
+      summary: 'සෙබස්තියන් මොරාන් තම සූදු ණය ගෙවීමට ව්‍යාජ පිත්තල යතුරක් භාවිතයෙන් කෞතුකාගාරයේ වීදුරු කූඩුව විවෘත කර දියමන්තිය සොරකම් කර තේම්ස් තොටුපළේ සැඟවීමට උත්සාහ කළේය.'
+    },
+    clues: {
+      museum: { text: 'දියමන්තිය තිබූ වීදුරු කූඩුව කඩා නැත. එහි අගුළේ අලුතින් තැවරුණු පිත්තල කුඩු හමුවිය.', riddle: 'යකඩ කඩන්නේ නැතිව රන් දොර අරින දෙය කුමක්ද?' },
+      bank: { text: 'සෙබස්තියන් මොරාන් හට බැංකුවෙන් රතු නිවේදනයක් නිකුත් කර ඇත. ඔහුට විශාල සූදු ණය බරක් ඇති බව තහවුරු විය.', riddle: null },
+      yard: { text: 'පොලිස් වාර්තා අනුව අපරාධය වූ රාත්‍රියේ මහාචාර්ය මොරියාටි සහ ලෝඩ් බ්ලැක්වුඩ් ලන්ඩන් නුවරින් පිටත සිටියහ.', riddle: null },
+      library: { text: 'කෞතුකාගාරයේ පැරණි දොරගුළු සැලැස්මක් පිළිබඳ පොතක් ඊයේ කිසිවෙකු විසින් රහසේ කියවා තිබේ.', riddle: null },
+      opera: { text: 'අයිරින් ඇඩ්ලර් එදින රාත්‍රිය පුරාම ඔපෙරා ශාලාවේ ප්‍රේක්ෂකයින් ඉදිරියේ ගායනා කරමින් සිටි බව සාක්ෂි ඇත.', riddle: null },
+      park: { text: 'හයිඩ් උද්‍යානයේ බංකුවක් ළඟ තිබී වටිනා දියමන්ති වෙළෙන්දෙකුට ලියූ "ණය පියවමි" යන කෙටි ලිපියක් හමුවිය.', riddle: 'නමේ අග කොටස ලතින් භාෂාවෙන් මරණයට සමාන වේ.' },
+      hospital: { text: 'සිහිසුන්ව සිටි ආරක්ෂකයාගේ රුධිරයේ කිසිදු විෂක් හෝ ක්ලෝරෝෆෝම් වායුවක් අඩංගු නොවන බව වෛද්‍යවරු තහවුරු කළහ.', riddle: null },
+      docks: { text: 'තේම්ස් තොටුපළේ නැවකට නැගීමට සූදානම් වූ මොරාන්ගේ ඇඳුමේ කෞතුකාගාරයේ පිත්තල යතුරු කුඩු තැවරී තිබී ඇත.', riddle: null },
+      tower: { text: 'ඔරලෝසු කුළුණේ මුදුනේ සිට බැලූ මුරකරුවා රාත්‍රී 12.15ට උසැති තනි පුද්ගලයෙකු කෞතුකාගාරයෙන් පිටවී තොටුපළ දෙසට දිව යනු දැක ඇත.', riddle: null }
+    }
+  },
+  {
+    id: 1,
+    title: 'ඔපෙරා ශාලාවේ අභිරහස් මරණය',
+    story: 'ලන්ඩන් ඔපෙරා ශාලාවේ ප්‍රධාන අනුග්‍රාහක වූ ආදිපාදවරයා වේදිකාව පිටුපස තම කාමරය තුළ මියගොස් සිටියේය. කිසිදු ලේ බිඳක් හෝ තුවාලයක් දක්නට නොතිබුණි. මිනීමරුවා කවුදැයි සොයා 221B බේකර් වීදියට වාර්තා කරන්න.',
+    lockedLocations: ['hospital', 'library'],
+    suspects: ['ආචාර්ය රෝයිලොට්', 'බෙලට්‍රික්ස් ලේන්', 'කපිතාන් වොරන්', 'වික්ටර් ස්ටෝන්'],
+    weapons: ['සර්ප විෂ මිශ්‍ර තේ', 'විෂ කටුවක්', 'සේද ලේන්සුව', 'දුර්ලභ පුස් දිලීර'],
+    motives: ['පැරණි උරුමය අත්කර ගැනීම', 'ද්‍රෝහී වීමට පළිගැනීම', 'බ්ලැක්මේල් කිරීම නැවැත්වීම', 'පර්යේෂණ රහසක් ආරක්ෂා කිරීම'],
+    solution: {
+      suspect: 'ආචාර්ය රෝයිලොට්',
+      weapon: 'සර්ප විෂ මිශ්‍ර තේ',
+      motive: 'පැරණි උරුමය අත්කර ගැනීම',
+      summary: 'ආදිපාදවරයාගේ ධනය හා පැරණි උරුමය අත්කර ගැනීමට ආචාර්ය රෝයිලොට් ඉන්දියාවෙන් ගෙනා සර්ප විෂ ඔහුගේ තේ කෝප්පයට මිශ්‍ර කර මෙම අපරාධය සිදු කළේය.'
+    },
+    clues: {
+      museum: { text: 'කෞතුකාගාරයේ සටහන් අනුව වික්ටර් ස්ටෝන් අපරාධය වූ සතියේ කිසිදු රසායනික ද්‍රව්‍යයක් මිලදී ගෙන නැත.', riddle: null },
+      bank: { text: 'ආදිපාදවරයාගේ අන්තිම කැමති පත්‍රය අනුව ඔහුගේ මුළු උරුමයම මරණයෙන් පසු ආචාර්ය රෝයිලොට්ට හිමිවීමට තිබුණි.', riddle: null },
+      yard: { text: 'කපිතාන් වොරන් සහ බෙලට්‍රික්ස් ලේන් මරණය සිදුවූ වේලාවේ පොලිස් ප්‍රශ්න කිරීම් සඳහා ස්කොට්ලන්ඩ් යාඩ්හි සිටියහ.', riddle: null },
+      library: { text: 'පුස්තකාලයේ තිබූ "නැගෙනහිර සර්ප විෂ" පිළිබඳ පොතකින් පිටු දෙකක් කිසිවෙකු ඉරාගෙන ගොස් ඇත.', riddle: 'කෑවොත් රසයි වගේ දැනෙන, උණුසුම් කෝප්පයේ සැඟවුණු මරණය.' },
+      opera: { text: 'ආදිපාදවරයාගේ මේසය මත තිබූ අඩක් පානය කළ තේ කෝප්පයෙන් අමුතු තිත්ත සුවඳක් හමා එයි.', riddle: null },
+      park: { text: 'උද්‍යානයේ කුණු කූඩයක තිබී හිස් වූ කුඩා වීදුරු කුප්පියක් හමුවිය. එහි "R." යන අකුර කොටා තිබුණි.', riddle: null },
+      hospital: { text: 'මරණ පරීක්ෂණයෙන් තහවුරු වූයේ ආදිපාදවරයාගේ මරණය සිදුවී ඇත්තේ දුර්ලභ සර්ප විෂක් මුඛයෙන් ශරීරගත වීමෙන් බවයි.', riddle: null },
+      docks: { text: 'ආචාර්ය රෝයිලොට් මෑතකදී ඉන්දියාවේ සිට තේම්ස් තොටුපළ හරහා සැකකටයුතු පෙට්ටියක් ගෙන්වා ඇති බව රේගු සටහන්වල ඇත.', riddle: null },
+      tower: { text: 'ඔරලෝසු කුළුණේ මුරකරුවා පවසන්නේ රාත්‍රී 9.00ට ආදිපාදවරයාගේ කාමරයෙන් ආචාර්යවරයෙකු කලබලයෙන් පිටව ගිය බවයි.', riddle: null }
+    }
+  }
+];
+
+const PIP_LAYOUTS = {
+  1: [4],
+  2: [0, 8],
+  3: [0, 4, 8],
+  4: [0, 2, 6, 8],
+  5: [0, 2, 4, 6, 8],
+  6: [0, 2, 3, 5, 6, 8]
+};
+
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+    this.rainOn = false;
+    this.rainNode = null;
+    this.rainGain = null;
+  }
+
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        this.ctx = new AudioCtx();
+      }
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+
+  playTone(freq, duration, type = 'sine', vol = 0.08, delay = 0) {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+    gain.gain.setValueAtTime(0.001, this.ctx.currentTime + delay);
+    gain.gain.linearRampToValueAtTime(vol, this.ctx.currentTime + delay + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(this.ctx.currentTime + delay);
+    osc.stop(this.ctx.currentTime + delay + duration + 0.05);
+  }
+
+  playDice() {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+    for (let i = 0; i < 6; i++) {
+      this.playTone(180 + Math.random() * 220, 0.055, 'triangle', 0.09, i * 0.065);
+    }
+  }
+
+  playStep() {
+    this.playTone(110, 0.09, 'sine', 0.09, 0);
+    this.playTone(85, 0.07, 'triangle', 0.06, 0.05);
+  }
+
+  playClue() {
+    this.playTone(523.25, 0.25, 'sine', 0.09, 0);
+    this.playTone(659.25, 0.25, 'sine', 0.09, 0.12);
+    this.playTone(783.99, 0.45, 'triangle', 0.1, 0.24);
+  }
+
+  playLocked() {
+    this.playTone(160, 0.14, 'sawtooth', 0.06, 0);
+    this.playTone(120, 0.22, 'sawtooth', 0.06, 0.12);
+  }
+
+  playWin() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+      this.playTone(f, 0.45, 'triangle', 0.11, idx * 0.13);
+    });
+  }
+
+  playFail() {
+    [260, 230, 195].forEach((f, idx) => {
+      this.playTone(f, 0.35, 'sawtooth', 0.06, idx * 0.18);
+    });
+  }
+
+  toggleRain() {
+    this.init();
+    if (!this.ctx) return false;
+    if (this.rainOn) {
+      if (this.rainNode) {
+        this.rainNode.stop();
+        this.rainNode.disconnect();
+        this.rainNode = null;
+      }
+      this.rainOn = false;
+      return false;
+    }
+    const bufferSize = this.ctx.sampleRate * 2;
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * 0.28;
+    }
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buffer;
+    noise.loop = true;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 950;
+
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0.06;
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    noise.start();
+
+    this.rainNode = noise;
+    this.rainGain = gain;
+    this.rainOn = true;
+    return true;
+  }
+}
+
+const sfx = new SoundEngine();
+
+const state = {
+  caseIndex: 0,
+  playerPos: { r: 4, c: 4 },
+  turns: 0,
+  diceValue: 6,
+  remainingMove: 0,
+  reachableCells: new Set(),
+  visitedLocations: new Set(),
+  lockedLocations: new Set(),
+  skeletonKeys: 2,
+  scotlandBadges: 1,
+  cardMode: null,
+  gameOver: false,
+  notebookClues: []
+};
+
+const boardGridEl = document.getElementById('boardGrid');
+const caseSelectEl = document.getElementById('caseSelect');
+const diceFaceEl = document.getElementById('diceFace');
+const rollDiceBtn = document.getElementById('rollDiceBtn');
+const moveHintLabel = document.getElementById('moveHintLabel');
+const currentLocLabel = document.getElementById('currentLocLabel');
+const turnsLabel = document.getElementById('turnsLabel');
+const cluesCountLabel = document.getElementById('cluesCountLabel');
+const caseTitleEl = document.getElementById('caseTitle');
+const caseStoryEl = document.getElementById('caseStory');
+const latestClueBox = document.getElementById('latestClueBox');
+const tabCluesEl = document.getElementById('tabClues');
+const tabChecklistEl = document.getElementById('tabChecklist');
+const keyCountBadge = document.getElementById('keyCountBadge');
+const badgeCountBadge = document.getElementById('badgeCountBadge');
+const skeletonKeyBtn = document.getElementById('skeletonKeyBtn');
+const scotlandYardBtn = document.getElementById('scotlandYardBtn');
+
+function currentCase() {
+  return CASES[state.caseIndex];
+}
+
+function getLocationAt(r, c) {
+  return LOCATIONS.find(l => l.r === r && l.c === c) || null;
+}
+
+function isStreetCell(r, c) {
+  if (getLocationAt(r, c)) return true;
+  if (r === 0 && c >= 1 && c <= 7) return true;
+  if (r === 8 && c >= 2 && c <= 6) return true;
+  if (r === 4 && c >= 0 && c <= 8) return true;
+  if (c === 4 && r >= 0 && r <= 8) return true;
+  if (c === 0 && r >= 3 && r <= 6) return true;
+  if (c === 8 && r >= 3 && r <= 6) return true;
+  if (r === 3 && (c === 1 || c === 2 || c === 3 || c === 5 || c === 6 || c === 7)) return true;
+  if (r === 6 && (c === 1 || c === 2 || c === 3 || c === 5 || c === 6 || c === 7)) return true;
+  if (c === 1 && r >= 0 && r <= 3) return true;
+  if (c === 7 && r >= 0 && r <= 3) return true;
+  if (c === 2 && r >= 6 && r <= 8) return true;
+  if (c === 6 && r >= 6 && r <= 8) return true;
+  return false;
+}
+
+let toastTimer = null;
+function showToast(msg, duration = 2600) {
+  const el = document.getElementById('toastMsg');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), duration);
+}
+
+function renderDice(val) {
+  diceFaceEl.innerHTML = '';
+  const activePips = PIP_LAYOUTS[val] || PIP_LAYOUTS[1];
+  for (let i = 0; i < 9; i++) {
+    const dot = document.createElement('div');
+    if (activePips.includes(i)) {
+      dot.className = 'dice-pip';
+    }
+    diceFaceEl.appendChild(dot);
+  }
+}
+
+function computeReachableCells(startR, startC, maxSteps) {
+  const visited = new Map();
+  const queue = [{ r: startR, c: startC, d: 0 }];
+  visited.set(`${startR},${startC}`, 0);
+  const reachable = new Set();
+
+  const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  while (queue.length > 0) {
+    const cur = queue.shift();
+    if (cur.d >= maxSteps) continue;
+    for (const [dr, dc] of dirs) {
+      const nr = cur.r + dr;
+      const nc = cur.c + dc;
+      if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) continue;
+      if (!isStreetCell(nr, nc)) continue;
+      const key = `${nr},${nc}`;
+      const nd = cur.d + 1;
+      if (!visited.has(key) || nd < visited.get(key)) {
+        visited.set(key, nd);
+        reachable.add(key);
+        queue.push({ r: nr, c: nc, d: nd });
+      }
+    }
+  }
+  return reachable;
+}
+
+function renderBoard() {
+  boardGridEl.innerHTML = '';
+  for (let r = 0; r < GRID_SIZE; r++) {
+    for (let c = 0; c < GRID_SIZE; c++) {
+      const loc = getLocationAt(r, c);
+      const cell = document.createElement('div');
+      const key = `${r},${c}`;
+      const street = isStreetCell(r, c);
+      const isPlayerHere = state.playerPos.r === r && state.playerPos.c === c;
+      const isReachable = state.reachableCells.has(key) || (state.cardMode === 'badge' && loc && !isPlayerHere) || (state.cardMode === 'key' && loc && state.lockedLocations.has(loc.id));
+
+      cell.className = 'grid-cell';
+      if (loc) {
+        cell.classList.add('cell-location');
+        if (loc.isHome) cell.classList.add('home-221b');
+        if (state.visitedLocations.has(loc.id)) cell.classList.add('visited');
+        if (state.lockedLocations.has(loc.id)) cell.classList.add('locked');
+
+        cell.innerHTML = `
+          ${state.visitedLocations.has(loc.id) ? '<span class="visit-check">✓</span>' : ''}
+          ${state.lockedLocations.has(loc.id) ? '<span class="lock-badge">🔒</span>' : ''}
+          <div class="loc-icon">${loc.icon}</div>
+          <div class="loc-label">${loc.short}</div>
+        `;
+      } else if (street) {
+        cell.classList.add('cell-street');
+      } else {
+        cell.classList.add('cell-empty');
+      }
+
+      if (isReachable) {
+        cell.classList.add('cell-reachable');
+        cell.addEventListener('click', () => handleCellClick(r, c, loc));
+      }
+
+      if (isPlayerHere) {
+        const token = document.createElement('div');
+        token.className = 'sherlock-token';
+        token.innerHTML = `<div class="sherlock-token-inner" title="ෂර්ලොක් හෝම්ස්">🕵️</div>`;
+        cell.appendChild(token);
+      }
+
+      boardGridEl.appendChild(cell);
+    }
+  }
+}
+
+function updateStatsUI() {
+  const loc = getLocationAt(state.playerPos.r, state.playerPos.c);
+  currentLocLabel.textContent = loc ? loc.name : 'ලන්ඩන් වීදිය';
+  turnsLabel.textContent = state.turns;
+  cluesCountLabel.textContent = `${state.visitedLocations.size} / 9`;
+  keyCountBadge.textContent = state.skeletonKeys;
+  badgeCountBadge.textContent = state.scotlandBadges;
+  skeletonKeyBtn.disabled = state.skeletonKeys <= 0 || state.lockedLocations.size === 0 || state.gameOver;
+  scotlandYardBtn.disabled = state.scotlandBadges <= 0 || state.gameOver;
+}
+
+function renderNotebook() {
+  if (state.notebookClues.length === 0) {
+    tabCluesEl.innerHTML = '<p class="text-xs text-[#9e8a6b] text-center py-4">තවම හෝඩුවාවන් සටහන් වී නැත.</p>';
+  } else {
+    tabCluesEl.innerHTML = state.notebookClues.map(item => `
+      <div class="bg-[#140f0b] border border-[#5c4328] rounded-xl p-2.5">
+        <div class="flex items-center justify-between text-xs font-bold text-[#f2cf66] mb-1">
+          <span>${item.icon} ${item.name}</span>
+        </div>
+        <p class="text-xs text-[#e6d6bc] leading-relaxed">${item.text}</p>
+        ${item.riddle ? `<p class="text-[11px] italic text-[#d4a85a] mt-1">🧩 ${item.riddle}</p>` : ''}
+      </div>
+    `).join('');
+  }
+}
+
+function buildChecklist(items, containerId) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = items.map(text => `
+    <label class="flex items-center gap-2 bg-[#140f0b] border border-[#4a3723] rounded-lg px-2.5 py-1.5 cursor-pointer hover:border-[#c89b3c] transition">
+      <input type="checkbox" class="accent-[#c89b3c] w-3.5 h-3.5">
+      <span class="text-[#e6d6bc]">${text}</span>
+    </label>
+  `).join('');
+}
+
+function openClueModal(loc, clue) {
+  document.getElementById('clueModalIcon').textContent = loc.icon;
+  document.getElementById('clueModalTitle').textContent = loc.name;
+  document.getElementById('clueModalText').textContent = clue.text;
+  const riddleBox = document.getElementById('clueModalRiddleBox');
+  if (clue.riddle) {
+    riddleBox.classList.remove('hidden');
+    document.getElementById('clueModalRiddle').textContent = clue.riddle;
+  } else {
+    riddleBox.classList.add('hidden');
+  }
+  document.getElementById('clueModal').classList.remove('hidden');
+}
+
+function visitLocation(loc) {
+  if (loc.isHome) {
+    showToast('ඔබ 221B බේකර් වීදියට පැමිණියා. "අභිරහස විසඳන්න" ඔබා චෝදනාව ඉදිරිපත් කරන්න.');
+    return;
+  }
+  const c = currentCase();
+  const clue = c.clues[loc.id];
+  if (!clue) return;
+
+  sfx.playClue();
+  latestClueBox.innerHTML = `<strong class="text-[#f2cf66]">${loc.icon} ${loc.name}:</strong> ${clue.text}${clue.riddle ? `<br><span class="text-[#d9b25f] text-xs italic mt-1 block">🧩 ${clue.riddle}</span>` : ''}`;
+
+  if (!state.visitedLocations.has(loc.id)) {
+    state.visitedLocations.add(loc.id);
+    state.notebookClues.unshift({ icon: loc.icon, name: loc.name, text: clue.text, riddle: clue.riddle });
+    renderNotebook();
+  }
+  openClueModal(loc, clue);
+}
+
+function handleCellClick(r, c, loc) {
+  if (state.gameOver) return;
+
+  if (state.cardMode === 'key') {
+    if (loc && state.lockedLocations.has(loc.id)) {
+      state.lockedLocations.delete(loc.id);
+      state.skeletonKeys--;
+      state.cardMode = null;
+      state.playerPos = { r, c };
+      state.reachableCells.clear();
+      sfx.playStep();
+      showToast(`${loc.name} අගුළු ඇර ඇතුළු විය!`);
+      visitLocation(loc);
+      renderBoard();
+      updateStatsUI();
+      moveHintLabel.textContent = 'දාදු කැටය දමා ගමන් කරන්න';
+    }
+    return;
+  }
+
+  if (state.cardMode === 'badge') {
+    if (loc) {
+      state.scotlandBadges--;
+      state.cardMode = null;
+      if (state.lockedLocations.has(loc.id)) {
+        state.lockedLocations.delete(loc.id);
+      }
+      state.playerPos = { r, c };
+      state.reachableCells.clear();
+      sfx.playStep();
+      showToast(`ස්කොට්ලන්ඩ් යාඩ් ලාංඡනය භාවිතයෙන් ${loc.name} වෙත පැමිණියා!`);
+      visitLocation(loc);
+      renderBoard();
+      updateStatsUI();
+      moveHintLabel.textContent = 'දාදු කැටය දමා ගමන් කරන්න';
+    }
+    return;
+  }
+
+  if (loc && state.lockedLocations.has(loc.id)) {
+    sfx.playLocked();
+    showToast(`${loc.name} අගුළු දමා ඇත! ඇතුළු වීමට "අගුළු ඇරීමේ යතුර" භාවිතා කරන්න.`);
+    return;
+  }
+
+  state.playerPos = { r, c };
+  state.reachableCells.clear();
+  state.remainingMove = 0;
+  sfx.playStep();
+  moveHintLabel.textContent = 'දාදු කැටය දමා ගමන් කරන්න';
+  rollDiceBtn.disabled = false;
+
+  if (loc) {
+    visitLocation(loc);
+  }
+  renderBoard();
+  updateStatsUI();
+}
+
+function rollDice() {
+  if (state.gameOver) return;
+  state.cardMode = null;
+  rollDiceBtn.disabled = true;
+  diceFaceEl.classList.add('dice-rolling');
+  sfx.playDice();
+
+  setTimeout(() => {
+    diceFaceEl.classList.remove('dice-rolling');
+    const val = Math.floor(Math.random() * 6) + 1;
+    state.diceValue = val;
+    state.remainingMove = val;
+    state.turns++;
+    renderDice(val);
+    state.reachableCells = computeReachableCells(state.playerPos.r, state.playerPos.c, val);
+    moveHintLabel.textContent = `කොටු ${val}ක් දක්වා ගමන් කළ හැක`;
+    renderBoard();
+    updateStatsUI();
+  }, 460);
+}
+
+function initCaseSelect() {
+  caseSelectEl.innerHTML = CASES.map((c, idx) => `<option value="${idx}">අභිරහස ${idx + 1}: ${c.title}</option>`).join('');
+}
+
+function loadCase(index) {
+  state.caseIndex = index;
+  state.playerPos = { r: 4, c: 4 };
+  state.turns = 0;
+  state.diceValue = 6;
+  state.remainingMove = 0;
+  state.reachableCells.clear();
+  state.visitedLocations.clear();
+  state.lockedLocations = new Set(CASES[index].lockedLocations);
+  state.skeletonKeys = 2;
+  state.scotlandBadges = 1;
+  state.cardMode = null;
+  state.gameOver = false;
+  state.notebookClues = [];
+
+  const c = currentCase();
+  caseTitleEl.textContent = c.title;
+  caseStoryEl.textContent = c.story;
+  latestClueBox.textContent = 'ලන්ඩන් සිතියමේ ඇති ස්ථානවලට ගමන් කර රහස් හෝඩුවාවන් සොයාගන්න.';
+  moveHintLabel.textContent = 'දාදු කැටය දමා ගමන් කරන්න';
+  rollDiceBtn.disabled = false;
+
+  buildChecklist(c.suspects, 'suspectChecklist');
+  buildChecklist(c.weapons, 'weaponChecklist');
+  buildChecklist(c.motives, 'motiveChecklist');
+
+  document.getElementById('solveSuspect').innerHTML = c.suspects.map(x => `<option value="${x}">${x}</option>`).join('');
+  document.getElementById('solveWeapon').innerHTML = c.weapons.map(x => `<option value="${x}">${x}</option>`).join('');
+  document.getElementById('solveMotive').innerHTML = c.motives.map(x => `<option value="${x}">${x}</option>`).join('');
+  document.getElementById('solveResultBox').classList.add('hidden');
+  document.getElementById('submitSolveBtn').disabled = false;
+
+  renderDice(6);
+  renderNotebook();
+  renderBoard();
+  updateStatsUI();
+}
+
+rollDiceBtn.addEventListener('click', rollDice);
+
+skeletonKeyBtn.addEventListener('click', () => {
+  if (state.skeletonKeys <= 0 || state.lockedLocations.size === 0) return;
+  state.cardMode = state.cardMode === 'key' ? null : 'key';
+  moveHintLabel.textContent = state.cardMode === 'key' ? 'අගුළු දැමූ ස්ථානයක් තෝරන්න 🔒' : 'දාදු කැටය දමා ගමන් කරන්න';
+  renderBoard();
+});
+
+scotlandYardBtn.addEventListener('click', () => {
+  if (state.scotlandBadges <= 0) return;
+  state.cardMode = state.cardMode === 'badge' ? null : 'badge';
+  moveHintLabel.textContent = state.cardMode === 'badge' ? 'යාමට අවශ්‍ය ස්ථානය තෝරන්න 🛡️' : 'දාදු කැටය දමා ගමන් කරන්න';
+  renderBoard();
+});
+
+document.getElementById('closeClueModalBtn').addEventListener('click', () => {
+  document.getElementById('clueModal').classList.add('hidden');
+});
+
+document.getElementById('openSolveBtn').addEventListener('click', () => {
+  const loc = getLocationAt(state.playerPos.r, state.playerPos.c);
+  if (!loc || !loc.isHome) {
+    sfx.playLocked();
+    showToast('චෝදනාව ඉදිරිපත් කිරීමට පළමුව 221B බේකර් වීදියට පැමිණෙන්න!');
+    return;
+  }
+  document.getElementById('solveModal').classList.remove('hidden');
+});
+
+function closeSolveModal() {
+  document.getElementById('solveModal').classList.add('hidden');
+}
+
+document.getElementById('closeSolveModalBtn').addEventListener('click', closeSolveModal);
+document.getElementById('cancelSolveBtn').addEventListener('click', closeSolveModal);
+
+document.getElementById('submitSolveBtn').addEventListener('click', () => {
+  const s = document.getElementById('solveSuspect').value;
+  const w = document.getElementById('solveWeapon').value;
+  const m = document.getElementById('solveMotive').value;
+  const sol = currentCase().solution;
+  const resBox = document.getElementById('solveResultBox');
+  resBox.classList.remove('hidden');
+
+  if (s === sol.suspect && w === sol.weapon && m === sol.motive) {
+    sfx.playWin();
+    state.gameOver = true;
+    rollDiceBtn.disabled = true;
+    document.getElementById('submitSolveBtn').disabled = true;
+    resBox.className = 'mt-4 rounded-xl p-3.5 text-xs sm:text-sm leading-relaxed border bg-[#163320] border-[#5cc97f] text-[#e2ffe9]';
+    resBox.innerHTML = `<strong class="text-base block mb-1">🎉 විශිෂ්ටයි ෂර්ලොක්! ඔබ අභිරහස විසඳුවා!</strong>
+      <p>වාර ${state.turns}කින් සහ හෝඩුවාවන් ${state.visitedLocations.size}ක් සොයාගෙන ඔබ නිවැරදි තීරණයට එළඹුණි.</p>
+      <p class="mt-2">${sol.summary}</p>`;
+  } else {
+    sfx.playFail();
+    state.gameOver = true;
+    rollDiceBtn.disabled = true;
+    document.getElementById('submitSolveBtn').disabled = true;
+    resBox.className = 'mt-4 rounded-xl p-3.5 text-xs sm:text-sm leading-relaxed border bg-[#3b1818] border-[#de6464] text-[#ffe3e3]';
+    resBox.innerHTML = `<strong class="text-base block mb-1">❌ කණගාටුයි, ඔබේ නිගමනය වැරදියි!</strong>
+      <p class="mb-1"><strong>නිවැරදි විසඳුම:</strong> ${sol.suspect} | ${sol.weapon} | ${sol.motive}</p>
+      <p>${sol.summary}</p>`;
+  }
+  updateStatsUI();
+});
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      b.className = 'tab-btn px-2.5 py-1 text-xs rounded-md text-[#cbb896]';
+    });
+    btn.className = 'tab-btn px-2.5 py-1 text-xs rounded-md bg-[#c89b3c] text-[#1a120a] font-bold';
+    const tab = btn.dataset.tab;
+    tabCluesEl.classList.toggle('hidden', tab !== 'clues');
+    tabChecklistEl.classList.toggle('hidden', tab !== 'checklist');
+  });
+});
+
+caseSelectEl.addEventListener('change', (e) => {
+  loadCase(Number(e.target.value));
+  showToast('නව අභිරහස ආරම්භ විය!');
+});
+
+document.getElementById('resetGameBtn').addEventListener('click', () => {
+  loadCase(state.caseIndex);
+  showToast('ක්‍රීඩාව නැවත ආරම්භ කරන ලදී.');
+});
+
+document.getElementById('rainToggleBtn').addEventListener('click', () => {
+  const on = sfx.toggleRain();
+  document.getElementById('rainState').textContent = on ? 'ඇරලා' : 'වහලා';
+});
+
+document.getElementById('soundToggleBtn').addEventListener('click', () => {
+  sfx.enabled = !sfx.enabled;
+  document.getElementById('soundIcon').textContent = sfx.enabled ? '🔊' : '🔇';
+});
+
+window.onload = () => {
+  initCaseSelect();
+  loadCase(0);
+};
+</script>
+</body>
+</html>
